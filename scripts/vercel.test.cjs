@@ -28,41 +28,48 @@ test('managed ingress preserves Atlas, hash and HTTPS guards without requiring W
     assert.throws(() => configuration({ ...env, ...patch }, true));
   }
 });
-test('Vercel entry exports an unbound server, keeps previews closed and handles Android origins', async () => {
-  const file = require.resolve('../api/server.js');
-  for (const preview of [true, false]) {
-    const before = process.env;
-    let server;
-    try {
-      process.env = {
-        ...env,
-        VERCEL_ENV: preview ? 'preview' : 'production',
-        API_ORIGIN: '',
-        VERCEL_PROJECT_PRODUCTION_URL: 'api.example.invalid',
-      };
-      delete require.cache[file];
-      server = require(file);
-      assert.equal(server.listening, false);
-      server.listen(0, '127.0.0.1');
-      await once(server, 'listening');
-      const base = 'http://127.0.0.1:' + server.address().port;
-      const response = await fetch(base + '/healthz');
-      assert.equal(response.status, preview ? 503 : 200);
-      assert.ok(!(await response.text()).includes(fixture.password));
-      if (!preview) {
-        assert.equal(
-          (await fetch(base + '/healthz', { headers: { Origin: 'https://api.example.invalid' } }))
-            .status,
-          200,
-        );
-        assert.equal(
-          (await fetch(base + '/healthz', { headers: { Origin: 'https://other.invalid' } })).status,
-          403,
-        );
+for (const directory of ['..', '../apps/backend']) {
+  test('Vercel server, preview guard and Android origins in ' + directory, async () => {
+    const file = require.resolve(directory + '/api/server.js');
+    const settings = require(directory + '/vercel.json');
+    assert.equal(settings.rewrites[0].destination, '/api/server');
+    assert.equal(settings.buildCommand, 'npm run build');
+    assert.equal(require(directory + '/package.json').engines.node, '24.x');
+    for (const preview of [true, false]) {
+      const before = process.env;
+      let server;
+      try {
+        process.env = {
+          ...env,
+          VERCEL_ENV: preview ? 'preview' : 'production',
+          API_ORIGIN: '',
+          VERCEL_PROJECT_PRODUCTION_URL: 'api.example.invalid',
+        };
+        delete require.cache[file];
+        server = require(file);
+        assert.equal(server.listening, false);
+        server.listen(0, '127.0.0.1');
+        await once(server, 'listening');
+        const base = 'http://127.0.0.1:' + server.address().port;
+        const response = await fetch(base + '/healthz');
+        assert.equal(response.status, preview ? 503 : 200);
+        assert.ok(!(await response.text()).includes(fixture.password));
+        if (!preview) {
+          assert.equal(
+            (await fetch(base + '/healthz', { headers: { Origin: 'https://api.example.invalid' } }))
+              .status,
+            200,
+          );
+          assert.equal(
+            (await fetch(base + '/healthz', { headers: { Origin: 'https://other.invalid' } }))
+              .status,
+            403,
+          );
+        }
+      } finally {
+        process.env = before;
+        server?.close();
       }
-    } finally {
-      process.env = before;
-      server?.close();
     }
-  }
-});
+  });
+}

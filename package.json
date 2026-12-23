@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "engines": {
-    "node": ">=24.3 <25"
+    "node": "24.x"
   },
   "workspaces": [
     "apps/backend",
@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "build:shared": "tsc -b packages/shared-types packages/validation packages/health-engine",
-    "build": "npm run build:shared && npm run build -w apps/backend",
+    "build": "npm run build -w apps/backend",
     "start": "npm start -w apps/backend",
     "test": "npm run build && node --test scripts/*.test.cjs && node scripts/smoke.cjs",
     "test:integration": "npm run build && node scripts/integration.cjs --tls",

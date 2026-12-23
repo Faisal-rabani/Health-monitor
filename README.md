@@ -4,7 +4,9 @@ Single-owner Express and Socket.IO backend with MongoDB persistence, idempotent 
 
 ## Vercel for Android
 
-Import the repository root (`./`), choose Other and Node.js 24.x, leave build overrides off and enable Fluid compute and Vercel system environment variables. The root vercel.json builds the workspaces and routes the API to api/server.js. Vercel owns HTTPS. Do not supply certificate paths or bind a port there.
+Use the repository root (`./`) for new imports. Existing projects can keep `apps/backend` with access to source files outside the root directory enabled. Both locations provide vercel.json and api/server.js. Select Other and Node.js 24.x, leave build overrides off and enable Fluid compute and Vercel system environment variables. Vercel owns HTTPS. Do not supply certificate paths or bind a port there.
+
+The backend uses TypeScript project references. Running `npm ci --include=dev --ignore-scripts --no-audit` followed by `npm run build` from apps/backend compiles shared-types, validation and health-engine before emitting the API. The repository root delegates to that same build. Keep the surrounding workspace and root lockfile available.
 
 Set MONGO_URL and OWNER_KEY_HASH for Production only. Use the dedicated Atlas database path and a restricted database account. SESSION_HOURS and RETENTION_DAYS default to 168 and 0. API_ORIGIN defaults to the HTTPS form of VERCEL_PROJECT_PRODUCTION_URL. Override only with the actual public origin. WEB_ORIGIN is optional for Android. Preview deployments intentionally return 503.
 

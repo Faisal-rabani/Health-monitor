@@ -5,9 +5,21 @@
       "node"
     ],
     "rootDir": "src",
-    "outDir": "dist"
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/build.tsbuildinfo"
   },
   "include": [
     "src/**/*.ts"
+  ],
+  "references": [
+    {
+      "path": "../../packages/shared-types"
+    },
+    {
+      "path": "../../packages/validation"
+    },
+    {
+      "path": "../../packages/health-engine"
+    }
   ]
 }

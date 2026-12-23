@@ -2,6 +2,16 @@
 
 Single-owner Express and Socket.IO backend with MongoDB persistence, idempotent sync, historical wellness reports and encrypted maintenance snapshots. The repository includes the shared TypeScript validation and analytics packages. Clients are maintained separately.
 
+## Vercel for Android
+
+Import the repository root (`./`), choose Other and Node.js 24.x, leave build overrides off and enable Fluid compute and Vercel system environment variables. The root vercel.json builds the workspaces and routes the API to api/server.js. Vercel owns HTTPS. Do not supply certificate paths or bind a port there.
+
+Set MONGO_URL and OWNER_KEY_HASH for Production only. Use the dedicated Atlas database path and a restricted database account. SESSION_HOURS and RETENTION_DAYS default to 168 and 0. API_ORIGIN defaults to the HTTPS form of VERCEL_PROJECT_PRODUCTION_URL. Override only with the actual public origin. WEB_ORIGIN is optional for Android. Preview deployments intentionally return 503.
+
+Check /healthz and /readyz on the production domain. Readiness requires Atlas network access from the function. Keep the database network policy restrictive. Confirm /v1/state returns 401 without a session. Set EXPO_PUBLIC_API_URL on the Android client to the verified HTTPS origin without a trailing slash.
+
+Socket.IO uses the WebSocket transport on /socket.io/. Clients should reconnect on function timeout and refresh records after reconnect. Each worker shares a MongoDB connection pool across requests and checks socket revocation and dataset revisions every 15 seconds while connected. Login throttling is per instance. Configure platform rate limits for public production use.
+
 ## Run
 
 Install Node 24.3 or later in the 24.x series and npm 11. From this repository root run the following commands.

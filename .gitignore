@@ -46,3 +46,5 @@ exports/
 next-env.d.ts
 *.wmbackup
 apps/mobile/modules/*/android/build/
+
+.vercel/

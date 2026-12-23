@@ -3,7 +3,7 @@ import type { RequestHandler } from 'express';
 import type { Server } from 'socket.io';
 import { signIn } from '@watch/validation';
 import type { Config } from './config';
-import { Fault, Session, owner } from './models';
+import { Fault, Session, Owner, owner } from './models';
 
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
 export function auth(config: Config, io: Server) {
@@ -58,6 +58,7 @@ export function auth(config: Config, io: Server) {
       if (!session) return next(new Error('unauthorized'));
       socket.data.id = session._id;
       socket.data.until = session.expiresAt.getTime();
+      if (config.managed) socket.data.revision = (await owner()).revision;
       next();
     } catch {
       next(new Error('unavailable'));
@@ -69,7 +70,36 @@ export function auth(config: Config, io: Server) {
       () => socket.disconnect(true),
       Math.max(0, Math.min(2147483647, socket.data.until - Date.now())),
     );
-    socket.on('disconnect', () => clearTimeout(timer));
+    // A different function instance may commit a change or revoke this token.
+    let check: ReturnType<typeof setTimeout> | undefined;
+    const reconcile = async () => {
+      try {
+        const session = await Session.exists({
+          _id: socket.data.id,
+          issuer,
+          expiresAt: { $gt: new Date() },
+        });
+        if (!session) {
+          socket.disconnect(true);
+          return;
+        }
+        const state = await Owner.findById('owner').select('revision').orFail().lean();
+        if (socket.connected && state.revision !== socket.data.revision) {
+          socket.data.revision = state.revision;
+          socket.emit('changed', { revision: state.revision });
+        }
+      } catch {
+        // A transport close triggers client reconnect without deleting the stored token.
+        if (socket.connected) socket.conn.close();
+        return;
+      }
+      if (socket.connected) check = setTimeout(reconcile, 15000);
+    };
+    if (config.managed) check = setTimeout(reconcile, 15000);
+    socket.on('disconnect', () => {
+      clearTimeout(timer);
+      clearTimeout(check);
+    });
   });
   return { login, guard, logout };
 }

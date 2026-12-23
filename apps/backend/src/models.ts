@@ -110,7 +110,8 @@ export async function connect(c: Config) {
   if (!c.MONGODB_URI) throw Error('Database required');
   await mongoose.connect(c.MONGODB_URI, {
     serverSelectionTimeoutMS: 6000,
-    maxPoolSize: 10,
+    maxPoolSize: c.managed ? 5 : 10,
+    maxIdleTimeMS: 60000,
     autoIndex: true,
     ...(c.MONGODB_URI.startsWith('mongodb+srv:') ? { tls: true } : {}),
   });

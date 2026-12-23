@@ -18,11 +18,11 @@ const options = z.object({
   SESSION_HOURS: z.coerce.number().int().min(1).max(576).default(168),
   RETENTION_DAYS: z.coerce.number().int().min(0).max(36500).default(0),
 });
-export function configuration(env: NodeJS.ProcessEnv) {
+export function configuration(env: NodeJS.ProcessEnv, managed = false) {
   if (env.MONGO_URL && env.MONGODB_URI && env.MONGO_URL !== env.MONGODB_URI)
     throw Error('Conflicting database configuration');
   const c = options.parse({ ...env, MONGODB_URI: env.MONGODB_URI || env.MONGO_URL });
-  const production = c.NODE_ENV === 'production';
+  const production = managed || c.NODE_ENV === 'production';
   const enabled = !!c.MONGODB_URI;
   const tls =
     c.TLS_CERT_FILE && c.TLS_KEY_FILE
@@ -34,7 +34,7 @@ export function configuration(env: NodeJS.ProcessEnv) {
     (production && (!enabled || !c.API_ORIGIN))
   )
     throw Error('Incomplete configuration');
-  if ((production || c.HOST !== '127.0.0.1') && !tls) throw Error('HTTPS required');
+  if (!managed && (production || c.HOST !== '127.0.0.1') && !tls) throw Error('HTTPS required');
   const origins = [c.WEB_ORIGIN, c.API_ORIGIN].filter((s): s is string => !!s);
   if (
     origins.some(
@@ -62,6 +62,6 @@ export function configuration(env: NodeJS.ProcessEnv) {
     )
       throw Error('Atlas credentials and verified TLS required');
   }
-  return { ...c, tls, origins, enabled };
+  return { ...c, tls, origins, enabled, managed };
 }
 export type Config = ReturnType<typeof configuration>;

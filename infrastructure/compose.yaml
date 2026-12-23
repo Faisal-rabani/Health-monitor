@@ -1,0 +1,40 @@
+name: watch-monitor
+services:
+  api:
+    image: watch-monitor-api:${RELEASE_TAG:-phase7}
+    build:
+      context: ..
+      dockerfile: apps/backend/Dockerfile
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    stop_grace_period: 20s
+    pids_limit: 128
+    ports:
+      - "127.0.0.1:4000:4000"
+    environment:
+      TLS_CERT_FILE: /run/secrets/tls_cert
+      TLS_KEY_FILE: /run/secrets/tls_key
+    secrets: [api_env, tls_cert, tls_key]
+    command: ["node","--env-file=/run/secrets/api_env","apps/backend/dist/index.js"]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --env-file=/run/secrets/api_env
+        - -e
+        - "require('node:https').get({host:'127.0.0.1',port:4000,servername:new URL(process.env.API_ORIGIN).hostname,path:'/readyz'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+      timeout: 6s
+      interval: 30s
+      start_period: 20s
+      retries: 3
+secrets:
+  api_env:
+    file: ${WM_SECRETS_DIR:?Set WM_SECRETS_DIR outside the repository}/api.env
+  tls_cert:
+    file: ${WM_SECRETS_DIR:?Set WM_SECRETS_DIR outside the repository}/fullchain.pem
+  tls_key:
+    file: ${WM_SECRETS_DIR:?Set WM_SECRETS_DIR outside the repository}/privkey.pem

@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!apps/*/package.json
+!apps/backend/tsconfig.json
+!apps/backend/src/*.ts
+!packages/*/package.json
+!packages/*/tsconfig.json
+!packages/*/src/**/*.ts
+**/.env*
+**/node_modules
+**/*.pem
+**/*.key

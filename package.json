@@ -1,0 +1,25 @@
+{
+  "name": "health-monitor-api",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=24.3 <25"
+  },
+  "workspaces": [
+    "apps/backend",
+    "packages/*"
+  ],
+  "scripts": {
+    "build:shared": "tsc -b packages/shared-types packages/validation packages/health-engine",
+    "build": "npm run build:shared && npm run build -w apps/backend",
+    "start": "npm start -w apps/backend",
+    "test": "npm run build && node --test scripts/*.test.cjs && node scripts/smoke.cjs",
+    "test:integration": "npm run build && node scripts/integration.cjs --tls",
+    "create:owner": "node scripts/create-owner-key.cjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "6.0.3",
+    "socket.io-client": "4.8.3"
+  }
+}

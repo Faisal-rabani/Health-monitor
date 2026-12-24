@@ -35,15 +35,20 @@ for (const directory of ['..', '../apps/backend']) {
     assert.equal(settings.rewrites[0].destination, '/api/server');
     assert.equal(settings.buildCommand, 'npm run build');
     assert.equal(require(directory + '/package.json').engines.node, '24.x');
-    for (const preview of [true, false]) {
+    for (const [preview, domain, manual] of [
+      [true, 'api.example.invalid', ''],
+      [false, 'api.example.invalid', ''],
+      [false, 'api.example.invalid', 'https://other.invalid'],
+      [false, undefined, env.API_ORIGIN],
+    ]) {
       const before = process.env;
       let server;
       try {
         process.env = {
           ...env,
           VERCEL_ENV: preview ? 'preview' : 'production',
-          API_ORIGIN: '',
-          VERCEL_PROJECT_PRODUCTION_URL: 'api.example.invalid',
+          API_ORIGIN: manual,
+          VERCEL_PROJECT_PRODUCTION_URL: domain,
         };
         delete require.cache[file];
         server = require(file);

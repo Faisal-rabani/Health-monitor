@@ -15,7 +15,8 @@ export function managedServer() {
         PORT: '4000',
         TLS_CERT_FILE: undefined,
         TLS_KEY_FILE: undefined,
-        API_ORIGIN: process.env.API_ORIGIN || (domain ? 'https://' + domain : undefined),
+        // A stale manual value must not authorize a different Vercel project.
+        API_ORIGIN: domain ? 'https://' + domain : process.env.API_ORIGIN,
       },
       true,
     );

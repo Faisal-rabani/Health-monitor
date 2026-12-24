@@ -8,7 +8,7 @@ Use the repository root (`./`) for new imports. Existing projects can keep `apps
 
 The backend uses TypeScript project references. Running `npm ci --include=dev --ignore-scripts --no-audit` followed by `npm run build` from apps/backend compiles shared-types, validation and health-engine before emitting the API. The repository root delegates to that same build. Keep the surrounding workspace and root lockfile available.
 
-Set MONGO_URL and OWNER_KEY_HASH for Production only. Use the dedicated Atlas database path and a restricted database account. SESSION_HOURS and RETENTION_DAYS default to 168 and 0. API_ORIGIN defaults to the HTTPS form of VERCEL_PROJECT_PRODUCTION_URL. Override only with the actual public origin. WEB_ORIGIN is optional for Android. Preview deployments intentionally return 503.
+Set MONGO_URL and OWNER_KEY_HASH for Production only. Use the dedicated Atlas database path and a restricted database account. SESSION_HOURS and RETENTION_DAYS default to 168 and 0. Vercel uses the HTTPS origin of VERCEL_PROJECT_PRODUCTION_URL. Set API_ORIGIN to the actual public origin only when that system variable is unavailable. WEB_ORIGIN is optional for Android. Preview deployments intentionally return 503.
 
 Check /healthz and /readyz on the production domain. Readiness requires Atlas network access from the function. Keep the database network policy restrictive. Confirm /v1/state returns 401 without a session. Set EXPO_PUBLIC_API_URL on the Android client to the verified HTTPS origin without a trailing slash.
 
